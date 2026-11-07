@@ -1,9 +1,11 @@
 name: AttoXP source-free Actions runner admission canary
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
-permissions:
-  contents: read
+# No checkout, external source, APIs, or GitHub token needed.
+permissions: {}
 jobs:
   source-free-admission:
     runs-on: ubuntu-24.04
