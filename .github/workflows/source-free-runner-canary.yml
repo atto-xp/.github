@@ -30,7 +30,7 @@ jobs:
           status=$?
           set -e
           if test "$status" -ne 23; then
-            printf 'ATTOXP_SOURCE_FREE_NEGATIVE_CONTROL_UNEXPECTED_EXIT status=%s\\n' "$status" >&2
+            printf 'ATTOXP_SOURCE_FREE_NEGATIVE_CONTROL_UNEXPECTED_EXIT status=%s\n' "$status" >&2
             exit 1
           fi
           echo "ATTOXP_SOURCE_FREE_NEGATIVE_CONTROL_CAUGHT"
