@@ -25,8 +25,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if bash -c 'exit 23'; then
-            echo "ATTOXP_SOURCE_FREE_NEGATIVE_CONTROL_FALSE_PASS" >&2
+          set +e
+          bash -c 'exit 23'
+          status=$?
+          set -e
+          if test "$status" -ne 23; then
+            printf 'ATTOXP_SOURCE_FREE_NEGATIVE_CONTROL_UNEXPECTED_EXIT status=%s\\n' "$status" >&2
             exit 1
           fi
           echo "ATTOXP_SOURCE_FREE_NEGATIVE_CONTROL_CAUGHT"
