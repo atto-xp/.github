@@ -1,5 +1,13 @@
 ## What changes
 
+## Threat model and compatibility
+
+- [ ] Identify changed trust boundaries (actor → host, ABI → UI, build → release).
+- [ ] Queued events are rechecked for owner, generation, revision and disposal.
+- [ ] A failed native mutation cannot partially publish an authorized revision.
+- [ ] ABI and version compatibility are explained, including migration needs.
+- [ ] Exact base/head commit SHAs and any vendored source digests are recorded.
+
 ## Evidence
 
 Say what actually ran, at what stage. A stage only counts if it executed at this head.
