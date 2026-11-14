@@ -18,6 +18,11 @@ Say what actually ran, at what stage. A stage only counts if it executed at this
 - [ ] `simulator`: ran in the iOS Simulator or an Android emulator
 - [ ] `physical-device`: ran on signed hardware
 
+**Evidence rules:** Link exact SHA-backed run and job IDs, record platform and
+compiler versions, and distinguish host references from simulator/device proof.
+Pending, skipped, cancelled or zero-step runs must never be described as PASS.
+A valid local model receipt is not independent authentication.
+
 ## If this touches a boundary
 
 - [ ] Vendored copies re-synced with `axp vendor sync`
