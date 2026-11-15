@@ -12,7 +12,7 @@ function evidence() {
     required_jobs: ['native-source'],
     workflow_runs: [{ head_sha: SHA, run_attempt: 1, status: 'completed', conclusion: 'success',
       jobs: [{ name: 'native-source', status: 'completed', conclusion: 'success',
-        steps: [{ status: 'completed', conclusion: 'success' }] }] }]
+        steps: [{ name: 'checkout', status: 'completed', conclusion: 'success' }] }] }]
   };
 }
 function denied(input, text) {
@@ -67,4 +67,25 @@ test('missing or duplicate required jobs fail closed', () => {
 test('invalid evidence objects fail closed', () => {
   denied(null, 'Invalid');
   denied([], 'Invalid');
+});
+
+test('sparse or accessor-backed evidence steps do not count as executed', () => {
+  const sparse = evidence(); sparse.workflow_runs[0].jobs[0].steps = new Array(1);
+  denied(sparse, 'No executed successful');
+  const getter = evidence(); let called = 0;
+  Object.defineProperty(getter.workflow_runs[0].jobs[0].steps, 0, {
+    enumerable: true, get() { called++; return { name: 'checkout', status: 'completed', conclusion: 'success' }; }
+  });
+  denied(getter, 'No executed successful');
+  assert.equal(called, 0);
+});
+test('missing or blank job step names are not evidence of execution', () => {
+  for (const name of [undefined, '', '  ']) {
+    const e = evidence(); e.workflow_runs[0].jobs[0].steps[0].name = name;
+    denied(e, 'No executed successful');
+  }
+});
+test('sparse list of required jobs fails closed', () => {
+  const e = evidence(); e.required_jobs = new Array(1);
+  denied(e, 'Required job names');
 });
