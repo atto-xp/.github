@@ -18,9 +18,11 @@ checkout with a privileged token. The JSON fields are:
   approval from an earlier head, or a superseded approval does not count.
 - `required_jobs`: an administrator-reviewed, nonempty list of unique
   required job **names** (never derived from PR-author data).
-- `workflow_runs`: exact PR-head runs with `head_sha`, `run_attempt`,
-  `status`, `conclusion`, and complete first-party job `jobs`. Each job
-  carries `name`, `status`, `conclusion` and executed `steps`.
+- `workflow_runs`: exact PR-head runs with positive `id`, `head_sha`,
+  `run_attempt`, `status`, `conclusion`, and complete first-party job `jobs`.
+  Each job carries positive `id`, its matching `run_id` and `run_attempt`,
+  exact `head_sha`, `name`, `status`, `conclusion`, and dense named executed
+  `steps`. Sparse arrays and accessor-backed elements are not evidence.
 
 If a required run has `steps: null` or `steps: []` it is **not executed**,
 even if a badge or earlier attempt appears successful. The checker requires
