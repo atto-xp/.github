@@ -16,3 +16,12 @@ Say what actually ran, at what stage. A stage only counts if it executed at this
 - [ ] Smoke traces re-pinned, and every platform's run still passes
 - [ ] Negative cases added for any new way to fail
 - [ ] No private source copied in from another organization
+
+## Test tooling policy: Rust instead of Python
+
+- [ ] New project-owned test scripts, CI helpers, mirror verifiers and mutation
+      harnesses are Rust, not Python; no new `.py`, `.pyw` or `.ipynb`.
+- [ ] `cargo test --locked` or `rustc --test` ran at the exact PR head;
+      Rust lint and format checks ran if this includes a Cargo crate.
+- [ ] No Python interpreter, `pytest`, or `unittest` invocation was added to
+      CI/test scripts; unavoidable third-party uses are explicitly reviewed.
