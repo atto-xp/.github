@@ -16,3 +16,9 @@ Say what actually ran, at what stage. A stage only counts if it executed at this
 - [ ] Smoke traces re-pinned, and every platform's run still passes
 - [ ] Negative cases added for any new way to fail
 - [ ] No private source copied in from another organization
+
+## Rust test tooling
+
+- [ ] New test/mutation/verification scripts use Rust, not Python (no new `.py` test tools or inline `python3` CI)
+- [ ] Any touched legacy Python harness is migrated with equivalent positive and negative tests, or the remaining debt is explicitly tracked
+- [ ] Rust harness tests, exact source head, negative mutants, sanitizers and actual executed CI steps are documented (not `steps=null`)
