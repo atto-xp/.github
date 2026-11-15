@@ -56,10 +56,13 @@ export function assess_merge_readiness(input) {
     const runs = Array.isArray(input.workflow_runs) ? input.workflow_runs : [];
     for (const name of required) {
       const passing = runs.some(run =>
-        run?.head_sha === sha && Number.isInteger(run.run_attempt) && run.run_attempt > 0 &&
+        run?.head_sha === sha && Number.isSafeInteger(run.id) && run.id > 0 &&
+        Number.isInteger(run.run_attempt) && run.run_attempt > 0 &&
         run.status === 'completed' && run.conclusion === 'success' &&
         Array.isArray(run.jobs) && run.jobs.some(job =>
-          job?.name === name && job.status === 'completed' && job.conclusion === 'success' &&
+          job?.name === name && Number.isSafeInteger(job.id) && job.id > 0 &&
+          job.run_id === run.id && job.run_attempt === run.run_attempt &&
+          job.head_sha === sha && job.status === 'completed' && job.conclusion === 'success' &&
           denseArray(job.steps) &&
           job.steps.every(step => typeof step?.name === 'string' &&
             step.name.trim().length > 0 && step.status === 'completed' &&
