@@ -5,6 +5,16 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
+function denseArray(array) {
+  if (!Array.isArray(array) || array.length === 0) return false;
+  const descriptors = Object.getOwnPropertyDescriptors(array);
+  if (Object.keys(descriptors).length !== array.length + 1) return false;
+  for (let i = 0; i < array.length; i++) {
+    if (!descriptors[i] || !Object.hasOwn(descriptors[i], 'value')) return false;
+  }
+  return true;
+}
+
 export function assess_merge_readiness(input) {
   const reasons = [];
   const reject = (reason) => reasons.push(reason);
@@ -38,7 +48,7 @@ export function assess_merge_readiness(input) {
   if (approvals.length === 0) reject('No independent approval on exact PR head');
 
   const required = input.required_jobs;
-  if (!Array.isArray(required) || required.length === 0 ||
+  if (!denseArray(required) ||
       required.some(name => typeof name !== 'string' || name.length === 0) ||
       new Set(required).size !== required.length) {
     reject('Required job names are missing or invalid');
@@ -50,8 +60,10 @@ export function assess_merge_readiness(input) {
         run.status === 'completed' && run.conclusion === 'success' &&
         Array.isArray(run.jobs) && run.jobs.some(job =>
           job?.name === name && job.status === 'completed' && job.conclusion === 'success' &&
-          Array.isArray(job.steps) && job.steps.length > 0 &&
-          job.steps.every(step => step?.status === 'completed' && step.conclusion === 'success')));
+          denseArray(job.steps) &&
+          job.steps.every(step => typeof step?.name === 'string' &&
+            step.name.trim().length > 0 && step.status === 'completed' &&
+            step.conclusion === 'success')));
       if (!passing) reject(`No executed successful exact-head job: ${name}`);
     }
   }
