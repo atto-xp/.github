@@ -10,8 +10,9 @@ function evidence() {
     reviews: [{ user: { login: 'other' }, state: 'APPROVED', commit_id: SHA,
       submitted_at: '2026-11-15T22:00:00Z' }],
     required_jobs: ['native-source'],
-    workflow_runs: [{ head_sha: SHA, run_attempt: 1, status: 'completed', conclusion: 'success',
-      jobs: [{ name: 'native-source', status: 'completed', conclusion: 'success',
+    workflow_runs: [{ id: 101, head_sha: SHA, run_attempt: 1, status: 'completed', conclusion: 'success',
+      jobs: [{ id: 202, run_id: 101, run_attempt: 1, head_sha: SHA,
+        name: 'native-source', status: 'completed', conclusion: 'success',
         steps: [{ name: 'checkout', status: 'completed', conclusion: 'success' }] }] }]
   };
 }
@@ -88,4 +89,14 @@ test('missing or blank job step names are not evidence of execution', () => {
 test('sparse list of required jobs fails closed', () => {
   const e = evidence(); e.required_jobs = new Array(1);
   denied(e, 'Required job names');
+});
+
+test('job must belong to exact run, attempt and PR head', () => {
+  for (const change of [
+    e => { e.workflow_runs[0].id = 0; },
+    e => { e.workflow_runs[0].jobs[0].id = null; },
+    e => { e.workflow_runs[0].jobs[0].run_id = 999; },
+    e => { e.workflow_runs[0].jobs[0].run_attempt = 2; },
+    e => { e.workflow_runs[0].jobs[0].head_sha = OTHER; },
+  ]) { const e = evidence(); change(e); denied(e, 'No executed successful'); }
 });
