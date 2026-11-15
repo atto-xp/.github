@@ -23,3 +23,14 @@ Say what actually ran, at what stage. A stage only counts if it executed at this
 - [ ] No new Python test/CI scripts (Rust instead)
 - [ ] No secrets, signing credentials or private keys in the diff
 - [ ] New/changed Actions are pinned to full commit SHAs; workflows declare `permissions:`
+
+## Test tooling policy: Rust instead of Python
+
+- [ ] New project-owned test scripts, CI helpers, mirror verifiers and mutation
+      harnesses are Rust, not Python; no new `.py`, `.pyw` or `.ipynb`.
+- [ ] `cargo test --locked` or `rustc --test` ran at the exact PR head;
+      Rust lint and format checks ran if this includes a Cargo crate.
+- [ ] No Python interpreter, `pytest`, or `unittest` invocation was added to
+      CI/test scripts; unavoidable third-party uses are explicitly reviewed.
+- [ ] Pre-existing Python files are grandfathered only via
+      `tools/python_baseline.txt`; no new baseline entries for new files.
