@@ -1,0 +1,29 @@
+# Org-wide Dependabot fallback (repos without their own .github/dependabot.yml).
+# GitHub only reads this from the .github repo when it is public; until then
+# copy it into each repo's .github/dependabot.yml.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "the1mills"
+      - "ORESoftware"
+  - package-ecosystem: "cargo"
+    directory: "/cli"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "the1mills"
+      - "ORESoftware"
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "the1mills"
+      - "ORESoftware"
