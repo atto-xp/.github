@@ -12,7 +12,14 @@ Say what actually ran, at what stage. A stage only counts if it executed at this
 
 ## If this touches a boundary
 
-- [ ] Vendored copies re-synced with `axp vendor sync`
+- [ ] Vendored copies re-synced with `axp vendor sync` and `axp vendor check` passes
 - [ ] Smoke traces re-pinned, and every platform's run still passes
 - [ ] Negative cases added for any new way to fail
 - [ ] No private source copied in from another organization
+
+## Hardening
+
+- [ ] CI is green on this exact head (not just locally)
+- [ ] No new Python test/CI scripts (Rust instead)
+- [ ] No secrets, signing credentials or private keys in the diff
+- [ ] New/changed Actions are pinned to full commit SHAs; workflows declare `permissions:`

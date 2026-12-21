@@ -1,0 +1,14 @@
+# AttoXP org-wide code owners (fallback for repos without their own CODEOWNERS).
+# Two-person org: both owners review everything. Sensitive paths additionally
+# require both owners explicitly — do not remove the second owner to speed merges.
+* @the1mills @ORESoftware
+
+# Security-sensitive surfaces: ABI, wire, runtime fences, JNI/UIKit bridges, signing.
+**/include/attoxp_* @the1mills @ORESoftware
+**/native/attoxp_* @the1mills @ORESoftware
+**/vendor/attoxp/** @the1mills @ORESoftware
+**/attoxp_jni.c @the1mills @ORESoftware
+**/AttoXP*.swift @the1mills @ORESoftware
+**/AttoXP*.kt @the1mills @ORESoftware
+**/.github/workflows/** @the1mills @ORESoftware
+**/cli/src/** @the1mills @ORESoftware
