@@ -1,0 +1,6 @@
+# Grandfathered pre-existing Python files (freeze, not purge).
+# One tracked path per line; `#` comments and blank lines are ignored.
+# New Python files must be ported to Rust and must not be added here.
+# This repository currently has no Python files, so the baseline is empty.
+# When a consumer repository adopts this guard, list its pre-existing
+# Python files here exactly as tracked; stale entries fail closed.
