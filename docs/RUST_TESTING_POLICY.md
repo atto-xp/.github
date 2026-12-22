@@ -10,6 +10,11 @@ source-mirror verifiers, mutation/fuzz harnesses, and source/test tooling.**
 - Do **not** introduce Python (.py, .pyw), pytest, Python unittest,
   Python notebooks (.ipynb), or python/python3 commands in authored tests
   or project CI. A Rust wrapper that launches Python is **not** compliance.
+- **Freeze, not purge:** pre-existing Python files are grandfathered only
+  when listed, one tracked path per line, in `tools/python_baseline.txt`.
+  The guard fails closed on stale baseline entries and on any Python file
+  or invocation not in the baseline. Do not add new entries for new files;
+  port new tooling to Rust instead.
 - Existing Node, C, Swift, Kotlin, and platform-specific tests may remain where
   necessary to exercise a native host, ABI, browser or OS. The specific
   preference here is **Rust instead of Python** for reusable test tooling.

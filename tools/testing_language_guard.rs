@@ -78,10 +78,39 @@ fn python_shell_command(line: &str) -> bool {
     false
 }
 
-fn violations(path: &str, contents: &str) -> Vec<String> {
+/// Freeze, not purge: pre-existing Python files listed in
+/// `tools/python_baseline.txt` (one tracked path per line, `#` comments
+/// allowed) are grandfathered. Any Python file or invocation not in the
+/// baseline is denied. Baseline entries must name tracked files with a
+/// forbidden extension; stale entries fail closed.
+fn load_baseline() -> Result<std::collections::HashSet<String>, String> {
+    let mut baseline = std::collections::HashSet::new();
+    let Ok(contents) = fs::read_to_string("tools/python_baseline.txt") else {
+        return Ok(baseline); // No baseline file: strict, no grandfathering.
+    };
+    for line in contents.lines() {
+        let entry = line.trim();
+        if entry.is_empty() || entry.starts_with('#') {
+            continue;
+        }
+        if !forbidden_extension(entry) {
+            return Err(format!(
+                "tools/python_baseline.txt: {entry}: baseline entry must be a Python file"
+            ));
+        }
+        baseline.insert(entry.to_owned());
+    }
+    Ok(baseline)
+}
+
+fn violations(
+    path: &str,
+    contents: &str,
+    baseline: &std::collections::HashSet<String>,
+) -> Vec<String> {
     let mut out = Vec::new();
-    if forbidden_extension(path) {
-        out.push(format!("{path}: Python-owned source/notebook forbidden; port to Rust"));
+    if forbidden_extension(path) && !baseline.contains(path) {
+        out.push(format!("{path}: new Python source/notebook forbidden; port to Rust"));
     }
     if !owned_script(path) {
         return out;
@@ -95,7 +124,13 @@ fn violations(path: &str, contents: &str) -> Vec<String> {
         out.push(format!("{path}: Python shebang forbidden; use a Rust tool"));
     }
     for (index, line) in contents.lines().enumerate() {
-        if python_shell_command(line) {
+        // Invoking a grandfathered baseline file is legacy debt, not new
+        // Python tooling; invoking anything else is denied.
+        if python_shell_command(line)
+            && !line
+                .split_whitespace()
+                .any(|token| baseline.contains(token.trim_matches(|c: char| c == '"' || c == '\'')))
+        {
             out.push(format!(
                 "{path}:{}: Python invocation in CI/script; port to Rust",
                 index + 1
@@ -134,25 +169,34 @@ fn run() -> Result<(), String> {
     if args.len() != 1 || args[0] != "--all" {
         return Err("usage: testing_language_guard --all".into());
     }
+    let baseline = load_baseline()?;
+    let files = tracked_files()?;
+    for entry in &baseline {
+        if !files.iter().any(|path| path == entry) {
+            return Err(format!(
+                "tools/python_baseline.txt: {entry}: stale baseline entry (not tracked)"
+            ));
+        }
+    }
     let mut checked = 0_usize;
     let mut rejected = Vec::new();
-    for path in tracked_files()? {
+    for path in &files {
         checked += 1;
-        if forbidden_extension(&path) {
-            rejected.extend(violations(&path, ""));
+        if forbidden_extension(path) {
+            rejected.extend(violations(path, "", &baseline));
             continue;
         }
-        if !owned_script(&path) {
+        if !owned_script(path) {
             continue;
         }
-        let metadata = fs::symlink_metadata(&path)
+        let metadata = fs::symlink_metadata(path)
             .map_err(|err| format!("{path}: cannot inspect tracked file: {err}"))?;
         if !metadata.file_type().is_file() {
             return Err(format!("{path}: script must be a regular file, not a symlink"));
         }
-        let contents = fs::read_to_string(&path)
+        let contents = fs::read_to_string(path)
             .map_err(|err| format!("{path}: cannot read script as UTF-8: {err}"))?;
-        rejected.extend(violations(&path, &contents));
+        rejected.extend(violations(path, &contents, &baseline));
     }
     if !rejected.is_empty() {
         return Err(format!(
@@ -179,6 +223,14 @@ fn main() -> ExitCode {
 mod tests {
     use super::*;
 
+    fn no_baseline() -> std::collections::HashSet<String> {
+        std::collections::HashSet::new()
+    }
+
+    fn baseline_of(paths: &[&str]) -> std::collections::HashSet<String> {
+        paths.iter().map(|path| (*path).to_owned()).collect()
+    }
+
     #[test]
     fn denies_python_sources_case_insensitively() {
         for path in [
@@ -187,7 +239,7 @@ mod tests {
             "scripts/run_tests.pyw",
             "tests/reference.ipynb",
         ] {
-            assert!(!violations(path, "").is_empty(), "accepted {path}");
+            assert!(!violations(path, "", &no_baseline()).is_empty(), "accepted {path}");
         }
     }
 
@@ -199,13 +251,32 @@ mod tests {
             "tests/native/guest_abi_test.c",
             "tests/legacy_reference.test.mjs",
         ] {
-            assert!(violations(path, "").is_empty(), "denied {path}");
+            assert!(violations(path, "", &no_baseline()).is_empty(), "denied {path}");
         }
     }
 
     #[test]
+    fn grandfathers_only_baseline_python_files() {
+        let baseline = baseline_of(&["tools/legacy_mirror_guard.py"]);
+        assert!(violations("tools/legacy_mirror_guard.py", "", &baseline).is_empty());
+        assert!(!violations("tools/new_mirror_guard.py", "", &baseline).is_empty());
+        assert!(violations(
+            "ci/runner.sh",
+            "#!/bin/sh\npython3 tools/legacy_mirror_guard.py\n",
+            &baseline
+        )
+        .is_empty());
+        assert!(!violations(
+            "ci/runner.sh",
+            "#!/bin/sh\npython3 tools/new_mirror_guard.py\n",
+            &baseline
+        )
+        .is_empty());
+    }
+
+    #[test]
     fn rejects_python_shebang_in_renamed_shell_script() {
-        assert!(!violations("tools/check.sh", "#!/usr/bin/env python3\nprint(1)\n").is_empty());
+        assert!(!violations("tools/check.sh", "#!/usr/bin/env python3\nprint(1)\n", &no_baseline()).is_empty());
     }
 
     #[test]
@@ -244,12 +315,12 @@ mod tests {
 
     #[test]
     fn checks_only_project_owned_executable_ci_scripts() {
-        assert!(violations("docs/RUST_TESTING_POLICY.md", "python3 foo.py").is_empty());
+        assert!(violations("docs/RUST_TESTING_POLICY.md", "python3 foo.py", &no_baseline()).is_empty());
         assert!(
-            !violations(".github/workflows/python.yml", "run: python3 tests/test.py").is_empty()
+            !violations(".github/workflows/python.yml", "run: python3 tests/test.py", &no_baseline()).is_empty()
         );
         assert!(
-            !violations("ci/runner.sh", "#!/bin/sh\npython3 tests/run.py\n").is_empty()
+            !violations("ci/runner.sh", "#!/bin/sh\npython3 tests/run.py\n", &no_baseline()).is_empty()
         );
     }
 }
