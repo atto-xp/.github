@@ -1,0 +1,38 @@
+name: AttoXP merge-readiness checker (host-only)
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  merge-readiness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify exact PR head checkout
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - name: Execute merge evidence negative and positive tests (HOST_ONLY)
+        run: |
+          node --version
+          node -e 'if (Number(process.versions.node.split(".")[0]) < 20) process.exit(1)'
+          node --test tests/check-merge-readiness.test.mjs
+      - name: Assert malformed source-free evidence denies admission
+        run: |
+          node --input-type=module - <<'JS'
+          import {assess_merge_readiness} from './scripts/check-merge-readiness.mjs';
+          const r=assess_merge_readiness({
+            pull_request:{state:'open',draft:false,mergeable:true,
+              head:{sha:'0123456789abcdef0123456789abcdef01234567'},
+              user:{login:'author'}},
+            reviews:[],required_jobs:['native'],workflow_runs:[]
+          });
+          if(r.ready || !r.reasons.some(s=>s.includes('independent approval')) ||
+             !r.reasons.some(s=>s.includes('No executed successful')))
+            process.exit(1);
+          console.log('ATTOXP_MERGE_GATE_NEGATIVE_CONTROL_CAUGHT');
+          JS
